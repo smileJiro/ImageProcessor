@@ -62,18 +62,19 @@ namespace {
 		const std::size_t rowValues = static_cast<std::size_t>(width) * CH;
 
 		// --- 1) 가로 패스 ---
-		// 한 행의 합은 최대 255 × width 이므로 uint32 로 충분하다.
-		std::vector<std::uint32_t> rowSums(rowValues * height);
+		// 창의 합은 최대 255 × width 이다. ImageBuffer 는 최대 1억 픽셀(예: width 1억 × height 1)을 허용하므로
+		// 최악의 경우 약 255억으로 uint32 범위(약 42.9억)를 넘는다. ImageBuffer 의 상한에 맞춰 uint64 를 쓴다.
+		std::vector<std::uint64_t> rowSums(rowValues * height);
 
 		for (int y = 0; y < height; ++y)
 		{
 			const std::uint8_t* src = image.rowPtr(y);
-			std::uint32_t* dst = rowSums.data() + rowValues * y;
+			std::uint64_t* dst = rowSums.data() + rowValues * y;
 
 			for (int c = 0; c < CH; ++c)
 			{
 				// x = 0 의 창 [0, r] 합으로 시작
-				std::uint32_t sum = 0;
+				std::uint64_t sum = 0;
 				for (int x = 0; x <= std::min(radius, width - 1); ++x) {
 					sum += src[x * CH + c];
 				}
@@ -101,7 +102,7 @@ namespace {
 		// y = 0 의 창 [0, r] 합으로 시작
 		for (int y = 0; y <= std::min(radius, height - 1); ++y)
 		{
-			const std::uint32_t* row = rowSums.data() + rowValues * y;
+			const std::uint64_t* row = rowSums.data() + rowValues * y;
 			for (std::size_t i = 0; i < rowValues; ++i) {
 				colSums[i] += row[i];
 			}
@@ -127,12 +128,12 @@ namespace {
 			const int leave = y - radius;
 			if (enter < height)
 			{
-				const std::uint32_t* row = rowSums.data() + rowValues * enter;
+				const std::uint64_t* row = rowSums.data() + rowValues * enter;
 				for (std::size_t i = 0; i < rowValues; ++i) { colSums[i] += row[i]; }
 			}
 			if (leave >= 0)
 			{
-				const std::uint32_t* row = rowSums.data() + rowValues * leave;
+				const std::uint64_t* row = rowSums.data() + rowValues * leave;
 				for (std::size_t i = 0; i < rowValues; ++i) { colSums[i] -= row[i]; }
 			}
 		}
