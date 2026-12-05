@@ -22,6 +22,7 @@ DirectX 11로 디퍼드 렌더링 기반 게임 엔진의 렌더링 파이프라
 - 블러·적응형 이진화는 이동 합과 적분 영상으로, 커널이 커져도 픽셀당 연산량이 같습니다. → [1.3](#13-adaptive-threshold-적응형-이진화), [1.5](#15-convolution-박스-블러--샤프닝)
 - 밝기·대비는 256칸 LUT로 미리 계산해 픽셀마다 조회만 합니다. → [1.4](#14-brightness--contrast)
 - 컨볼루션은 원본 복사 없이 제자리에서 처리합니다. → [1.5](#15-convolution-박스-블러--샤프닝)
+- 최적화 결과는 참조 구현과 바이트 단위로 같음을 테스트로 확인합니다. → [5](#5-테스트)
 
 ---
 
@@ -180,3 +181,27 @@ luma가 기준값보다 크면 흰색, 아니면 검은색으로 바꿉니다. �
 문서 이진화 파라미터 튜닝 과정과 이미지별 최적 파이프라인은 [output/Pipeline/README.md](output/Pipeline/README.md)에 정리했습니다.
 
 > 요약: offset(C)은 15가 가장 안정적이고, 블록 크기는 글자 높이의 약 2\~3배가 적당했습니다.
+
+---
+
+## 5. 테스트
+
+외부 라이브러리 없이 STL만으로 만든 작은 테스트 프레임워크로 50개 단위 테스트를 작성했습니다.
+
+### 5.1 구성
+
+| 파일 | 대상 | 주요 검사 |
+|---|---|---|
+| [TestPixelFilters.cpp](Tests/TestPixelFilters.cpp) | Grayscale, Threshold, Brightness/Contrast | luma 값, 임계값 경계, 클램핑, 파라미터 범위 |
+| [TestWindowFilters.cpp](Tests/TestWindowFilters.cpp) | Adaptive Threshold, Convolution | 가장자리 처리, 이미지보다 큰 커널, 참조 구현과 비교 |
+| [TestPipeline.cpp](Tests/TestPipeline.cpp) | Factory, CLI 파서, Pipeline | 명세 파싱, 잘못된 입력 거부, 적용 순서 |
+
+> 최적화한 필터(적분 영상, 이동 합)는 창을 매번 다시 더하는 단순 참조 구현과 **바이트 단위로** 비교해, 속도만 빠르고 결과가 틀리지 않음을 확인합니다.
+
+### 5.2 실행
+
+```powershell
+.\x64\Release\ImageProcessorTests.exe
+```
+
+> 특정 묶음만 실행할 수도 있습니다. (예: `ImageProcessorTests.exe FilterFactory`)
