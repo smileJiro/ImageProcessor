@@ -7,19 +7,7 @@
 
 ## 1. 구현 항목
 
-### 1.1 BMP 입출력
-
-24비트 무압축(BI_RGB) BMP를 읽고 씁니다. 헤더 검증, 4바이트 행 패딩, bottom-up/top-down 행 순서를 처리합니다.
-
-> 헤더 구조체는 `#pragma pack(1)`로 디스크 레이아웃과 일치시키고 `static_assert`로 크기를 보장합니다.
-> 메모리에서는 패딩 없는 top-down 순서로 보관하고, 패딩 변환은 파서만 담당합니다.
-
-- 헤더 정의: [BmpParser.cpp#L19-L46](ImageProcessor/BmpParser.cpp#L19-L46)
-- 읽기: [BmpParser.cpp#L58-L125](ImageProcessor/BmpParser.cpp#L58-L125)
-- 쓰기: [BmpParser.cpp#L127-L175](ImageProcessor/BmpParser.cpp#L127-L175)
-- 픽셀 컨테이너: [ImageBuffer.h](ImageProcessor/ImageBuffer.h)
-
-### 1.2 Grayscale
+### 1.1 Grayscale
 
 ITU-R BT.601 가중치(0.299, 0.587, 0.114)로 luma를 구해 세 채널에 똑같이 씁니다.
 
@@ -28,13 +16,13 @@ ITU-R BT.601 가중치(0.299, 0.587, 0.114)로 luma를 구해 세 채널에 똑�
 - 필터: [FilterGrayscale.cpp](ImageProcessor/FilterGrayscale.cpp)
 - luma 계산: [PixelUtils.h#L20-L48](ImageProcessor/PixelUtils.h#L20-L48)
 
-### 1.3 Threshold (전역 이진화)
+### 1.2 Threshold (전역 이진화)
 
-luma가 기준값보다 크면 흰색, 아니면 검은색으로 바꿉니다. 기준값 기본은 90이고 0~255만 허용합니다.
+luma가 기준값보다 크면 흰색, 아니면 검은색으로 바꿉니다. 기준값 기본은 90이고 0\~255만 허용합니다.
 
 - 필터: [FilterThreshold.cpp](ImageProcessor/FilterThreshold.cpp)
 
-### 1.4 Adaptive Threshold (적응형 이진화)
+### 1.3 Adaptive Threshold (적응형 이진화)
 
 픽셀마다 주변 `blockSize × blockSize` 창의 평균 밝기에서 `offset`을 뺀 값을 기준으로 이진화합니다.
 
@@ -44,16 +32,16 @@ luma가 기준값보다 크면 흰색, 아니면 검은색으로 바꿉니다. �
 - 적분 영상 생성: [FilterAdaptiveThreshold.cpp#L42-L72](ImageProcessor/FilterAdaptiveThreshold.cpp#L42-L72)
 - 이진화 루프: [FilterAdaptiveThreshold.cpp#L88-L123](ImageProcessor/FilterAdaptiveThreshold.cpp#L88-L123)
 
-### 1.5 Brightness / Contrast
+### 1.4 Brightness / Contrast
 
-`출력 = (입력 − 128) × contrast% + 128 + brightness`로 밝기와 대비를 조절합니다. 결과는 0~255로 자릅니다.
+`출력 = (입력 − 128) × contrast% + 128 + brightness`로 밝기와 대비를 조절합니다. 결과는 0\~255로 자릅니다.
 
 > 입력 값이 256가지뿐이라 생성 시점에 LUT를 만들어 두고, 픽셀마다 조회만 합니다.
 
 - LUT 생성: [FilterBrightnessContrast.cpp#L38-L56](ImageProcessor/FilterBrightnessContrast.cpp#L38-L56)
 - 적용: [FilterBrightnessContrast.cpp#L58-L73](ImageProcessor/FilterBrightnessContrast.cpp#L58-L73)
 
-### 1.6 Convolution (박스 블러 / 샤프닝)
+### 1.5 Convolution (박스 블러 / 샤프닝)
 
 같은 박스 커널로 블러와 언샤프 마스크 샤프닝을 함께 제공합니다.
 
@@ -66,7 +54,7 @@ luma가 기준값보다 크면 흰색, 아니면 검은색으로 바꿉니다. �
 - 이동 합 박스 필터: [FilterConvolution.cpp#L44-L139](ImageProcessor/FilterConvolution.cpp#L44-L139)
 - 블러·샤프닝 분기: [FilterConvolution.cpp#L169-L198](ImageProcessor/FilterConvolution.cpp#L169-L198)
 
-### 1.7 필터 파이프라인 (고급)
+### 1.6 필터 파이프라인 (고급)
 
 `--pipeline "a, b:1, c"`처럼 쉼표로 나열한 필터를 순서대로 적용하고, 단계별 처리 시간을 출력합니다.
 
@@ -129,11 +117,11 @@ luma가 기준값보다 크면 흰색, 아니면 검은색으로 바꿉니다. �
 | 명세 | 파라미터 (기본값) |
 |---|---|
 | `grayscale` | 없음 |
-| `threshold[:value]` | value 0~255 (90) |
-| `adaptive[:blockSize[:offset]]` | blockSize 홀수 ≥ 3 (31), offset 0~255 (10) |
-| `brightness[:brightness[:contrast]]` | brightness −255~255 (0), contrast % 0~500 (100) |
+| `threshold[:value]` | value 0\~255 (90) |
+| `adaptive[:blockSize[:offset]]` | blockSize 홀수 ≥ 3 (31), offset 0\~255 (10) |
+| `brightness[:brightness[:contrast]]` | brightness −255\~255 (0), contrast % 0\~500 (100) |
 | `convolution[:kernel]` | kernel 홀수 ≥ 1 (3) |
-| `sharpen[:amount[:kernel]]` | amount % 0~1000 (100), kernel 홀수 ≥ 3 (3) |
+| `sharpen[:amount[:kernel]]` | amount % 0\~1000 (100), kernel 홀수 ≥ 3 (3) |
 
 ### 3.3 실행 예시
 
@@ -164,4 +152,4 @@ luma가 기준값보다 크면 흰색, 아니면 검은색으로 바꿉니다. �
 필터별 결과는 [output](output) 폴더에 있습니다.
 문서 이진화 파라미터 튜닝 과정과 이미지별 최적 파이프라인은 [output/Pipeline/README.md](output/Pipeline/README.md)에 정리했습니다.
 
-> 요약: offset(C)은 15가 가장 안정적이고, 블록 크기는 글자 높이의 약 2~3배가 적당했습니다.
+> 요약: offset(C)은 15가 가장 안정적이고, 블록 크기는 글자 높이의 약 2\~3배가 적당했습니다.
