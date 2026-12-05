@@ -1,27 +1,167 @@
-# ImageProcessor 과제 제출
+# ImageProcessor
 
-## 구현 항목
+외부 라이브러리 없이 C++17 STL만으로 만든 24비트 BMP 이미지 처리 CLI입니다.
+필터 하나를 적용하거나, 여러 필터를 순서대로 이어 붙인 파이프라인을 실행할 수 있습니다.
 
-- 
-- 
-- 
-- 
+---
 
-## 실행 명령어 (예시)
+## 1. 구현 항목
 
-<!-- 예시 입니다. 기존 예시를 지우고 구현한 항목에 맞게 명령어를 작성해주세요. -->
+### 1.1 BMP 입출력
+
+24비트 무압축(BI_RGB) BMP를 읽고 씁니다. 헤더 검증, 4바이트 행 패딩, bottom-up/top-down 행 순서를 처리합니다.
+
+> 헤더 구조체는 `#pragma pack(1)`로 디스크 레이아웃과 일치시키고 `static_assert`로 크기를 보장합니다.
+> 메모리에서는 패딩 없는 top-down 순서로 보관하고, 패딩 변환은 파서만 담당합니다.
+
+- 헤더 정의: [BmpParser.cpp#L19-L46](ImageProcessor/BmpParser.cpp#L19-L46)
+- 읽기: [BmpParser.cpp#L58-L125](ImageProcessor/BmpParser.cpp#L58-L125)
+- 쓰기: [BmpParser.cpp#L127-L175](ImageProcessor/BmpParser.cpp#L127-L175)
+- 픽셀 컨테이너: [ImageBuffer.h](ImageProcessor/ImageBuffer.h)
+
+### 1.2 Grayscale
+
+ITU-R BT.601 가중치(0.299, 0.587, 0.114)로 luma를 구해 세 채널에 똑같이 씁니다.
+
+> 실수 대신 2^14배 고정소수점 정수 계수를 씁니다. 계수 합이 정확히 16384라 흰색(255)이 255로 유지됩니다.
+
+- 필터: [FilterGrayscale.cpp](ImageProcessor/FilterGrayscale.cpp)
+- luma 계산: [PixelUtils.h#L20-L48](ImageProcessor/PixelUtils.h#L20-L48)
+
+### 1.3 Threshold (전역 이진화)
+
+luma가 기준값보다 크면 흰색, 아니면 검은색으로 바꿉니다. 기준값 기본은 90이고 0~255만 허용합니다.
+
+- 필터: [FilterThreshold.cpp](ImageProcessor/FilterThreshold.cpp)
+
+### 1.4 Adaptive Threshold (적응형 이진화)
+
+픽셀마다 주변 `blockSize × blockSize` 창의 평균 밝기에서 `offset`을 뺀 값을 기준으로 이진화합니다.
+
+> 조명이 고르지 않은 문서 사진에서 전역 Threshold의 품질이 나빠 추가했습니다.
+> 적분 영상(Integral Image)으로 창의 합을 O(1)에 구하므로 블록 크기와 무관하게 빠릅니다.
+
+- 적분 영상 생성: [FilterAdaptiveThreshold.cpp#L42-L72](ImageProcessor/FilterAdaptiveThreshold.cpp#L42-L72)
+- 이진화 루프: [FilterAdaptiveThreshold.cpp#L88-L123](ImageProcessor/FilterAdaptiveThreshold.cpp#L88-L123)
+
+### 1.5 Brightness / Contrast
+
+`출력 = (입력 − 128) × contrast% + 128 + brightness`로 밝기와 대비를 조절합니다. 결과는 0~255로 자릅니다.
+
+> 입력 값이 256가지뿐이라 생성 시점에 LUT를 만들어 두고, 픽셀마다 조회만 합니다.
+
+- LUT 생성: [FilterBrightnessContrast.cpp#L38-L56](ImageProcessor/FilterBrightnessContrast.cpp#L38-L56)
+- 적용: [FilterBrightnessContrast.cpp#L58-L73](ImageProcessor/FilterBrightnessContrast.cpp#L58-L73)
+
+### 1.6 Convolution (박스 블러 / 샤프닝)
+
+같은 박스 커널로 블러와 언샤프 마스크 샤프닝을 함께 제공합니다.
+
+- **블러**: k×k 박스 평균
+- **샤프닝**: `원본 + amount% × (원본 − 블러)`
+
+> 가로 → 세로로 나눈 이동 합(separable running sum)이라 픽셀당 연산량이 커널 크기와 무관합니다.
+> 원본 복사 없이 제자리(in-place)로 처리하고, 반올림은 마지막에 한 번만 합니다.
+
+- 이동 합 박스 필터: [FilterConvolution.cpp#L44-L139](ImageProcessor/FilterConvolution.cpp#L44-L139)
+- 블러·샤프닝 분기: [FilterConvolution.cpp#L169-L198](ImageProcessor/FilterConvolution.cpp#L169-L198)
+
+### 1.7 필터 파이프라인 (고급)
+
+`--pipeline "a, b:1, c"`처럼 쉼표로 나열한 필터를 순서대로 적용하고, 단계별 처리 시간을 출력합니다.
+
+> 모든 필터 명세를 이미지 로드 **전에** 검증하므로, 잘못된 명세는 파일을 읽기 전에 실패합니다.
+
+- 명세 분리: [CommandLineParser.cpp#L36-L55](ImageProcessor/CommandLineParser.cpp#L36-L55)
+- 실행·시간 측정: [FilterPipeline.cpp#L26-L48](ImageProcessor/FilterPipeline.cpp#L26-L48)
+- 전체 흐름: [main.cpp#L19-L43](ImageProcessor/main.cpp#L19-L43)
+
+---
+
+## 2. 설계
+
+### 2.1 필터 구조
+
+모든 필터는 [FilterBase](ImageProcessor/FilterBase.h)를 상속해 `name()`과 `applyImplementation()`만 구현합니다.
+
+> 공개 진입점 `apply()`가 빈 이미지 검사를 공통으로 처리합니다 (Template Method). → [FilterBase.cpp](ImageProcessor/FilterBase.cpp)
+
+### 2.2 팩토리와 등록 테이블
+
+`"이름:파라미터:..."` 문자열을 `:`로 나눠 등록 테이블에서 생성 함수를 찾습니다.
+
+> 새 필터는 생성 함수 하나를 만들고 테이블에 한 줄만 추가하면 됩니다.
+
+- 등록 테이블: [FilterFactory.cpp#L123-L135](ImageProcessor/FilterFactory.cpp#L123-L135)
+- 파라미터 검증: [FilterFactory.cpp#L45-L74](ImageProcessor/FilterFactory.cpp#L45-L74)
+
+### 2.3 예외와 종료 코드
+
+오류를 도메인별 예외로 나누고, `main()`에서 종류에 따라 다른 종료 코드를 돌려줍니다.
+
+| 예외 | 원인 | 종료 코드 |
+|---|---|---|
+| `ArgumentError` | 인자 누락·형식 오류 (사용법도 출력) | 4 |
+| `BmpParseError` | 파일 열기 실패, 지원하지 않는 포맷 | 2 |
+| `FilterError` | 알 수 없는 필터, 파라미터 범위 오류 | 3 |
+| 기타 | 예상하지 못한 오류 | 1 |
+
+- 예외 정의: [Exceptions.h](ImageProcessor/Exceptions.h)
+- 분기 처리: [main.cpp#L45-L61](ImageProcessor/main.cpp#L45-L61)
+
+---
+
+## 3. 사용법
+
+### 3.1 옵션
+
+| 옵션 | 설명 |
+|---|---|
+| `-i, --input <path>` | 입력 BMP (24비트, 무압축) |
+| `-o, --output <path>` | 출력 BMP |
+| `-f, --filter <spec>` | 필터 1개 |
+| `-p, --pipeline <specs>` | 쉼표로 구분한 필터 여러 개 (순서대로 적용) |
+
+> `--filter`와 `--pipeline`은 둘 중 하나만 지정합니다.
+
+### 3.2 필터 명세
+
+| 명세 | 파라미터 (기본값) |
+|---|---|
+| `grayscale` | 없음 |
+| `threshold[:value]` | value 0~255 (90) |
+| `adaptive[:blockSize[:offset]]` | blockSize 홀수 ≥ 3 (31), offset 0~255 (10) |
+| `brightness[:brightness[:contrast]]` | brightness −255~255 (0), contrast % 0~500 (100) |
+| `convolution[:kernel]` | kernel 홀수 ≥ 1 (3) |
+| `sharpen[:amount[:kernel]]` | amount % 0~1000 (100), kernel 홀수 ≥ 3 (3) |
+
+### 3.3 실행 예시
 
 ```powershell
 # Grayscale 변환
-.\x64\Release\ImageProcessor.exe --input .\Resource\1_astronaut.bmp --output .\Resource\1_astronaut_grayscale.bmp --filter grayscale
+.\x64\Release\ImageProcessor.exe -i .\Resource\1_astronaut.bmp -o .\output\astronaut_gray.bmp -f grayscale
 ```
 
 ```powershell
-# Blur 처리 + 임계값 지정
-.\x64\Release\ImageProcessor.exe --input .\Resource\2_coffee.bmp --output .\Resource\2_coffee_blur_threshold.bmp --filter blur --threshold 128
+# 밝기 +30, 대비 150%
+.\x64\Release\ImageProcessor.exe -i .\Resource\2_coffee.bmp -o .\output\coffee_bc.bmp -f brightness:30:150
 ```
 
 ```powershell
-# 필터 파이프라인 체인(고급)
-.\x64\Release\ImageProcessor.exe --input .\Resource\3_chelsea_cat.bmp --output .\Resource\3_chelsea_cat_pipeline.bmp --pipeline "grayscale, blur, threshold:128"
+# 문서 이진화 파이프라인 (저해상도 텍스트)
+.\x64\Release\ImageProcessor.exe -i .\Resource\4_text_page.bmp -o .\output\text_page.bmp -p "grayscale, adaptive:29:15"
 ```
+
+```powershell
+# 문서 이진화 파이프라인 (고해상도 폰 사진: 블러로 종이 결 제거)
+.\x64\Release\ImageProcessor.exe -i .\Resource\5_mybook.bmp -o .\output\mybook.bmp -p "grayscale, convolution:5, adaptive:151:15"
+```
+
+---
+
+## 4. 결과
+
+필터별 결과는 [output](output) 폴더에 있습니다.
+문서 이진화 파라미터 튜닝 과정과 이미지별 최적 파이프라인은 [output/Pipeline/README.md](output/Pipeline/README.md)에 정리했습니다.
+
+> 요약: offset(C)은 15가 가장 안정적이고, 블록 크기는 글자 높이의 약 2~3배가 적당했습니다.
