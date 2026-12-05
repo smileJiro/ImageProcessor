@@ -62,7 +62,8 @@ namespace {
 		const std::size_t rowValues = static_cast<std::size_t>(width) * CH;
 
 		// --- 1) 가로 패스 ---
-		// 한 행의 합은 최대 255 × width 이므로 uint32 로 충분하다.
+		// 창의 합은 최대 255 × min(커널, width) 이다. uint32 는 너비 16,843,009 px 까지 안전하며,
+		// 실제 이미지 크기에서는 충분하므로 메모리·속도를 위해 uint64 대신 uint32 를 쓴다.
 		std::vector<std::uint32_t> rowSums(rowValues * height);
 
 		for (int y = 0; y < height; ++y)
