@@ -83,16 +83,16 @@ luma가 기준값보다 크면 흰색, 아니면 검은색으로 바꿉니다. �
 - 등록 테이블: [FilterFactory.cpp#L123-L135](ImageProcessor/FilterFactory.cpp#L123-L135)
 - 파라미터 검증: [FilterFactory.cpp#L45-L74](ImageProcessor/FilterFactory.cpp#L45-L74)
 
-### 2.3 예외와 종료 코드
+### 2.3 예외 타입 추가
 
-오류를 도메인별 예외로 나누고, `main()`에서 종류에 따라 다른 종료 코드를 돌려줍니다.
+기존 `BmpParseError`에 필터·인자 오류용 예외를 추가해, `main()`에서 오류 종류별로 다른 종료 코드를 돌려줍니다.
 
-| 예외 | 원인 | 종료 코드 |
-|---|---|---|
-| `ArgumentError` | 인자 누락·형식 오류 (사용법도 출력) | 4 |
-| `BmpParseError` | 파일 열기 실패, 지원하지 않는 포맷 | 2 |
-| `FilterError` | 알 수 없는 필터, 파라미터 범위 오류 | 3 |
-| 기타 | 예상하지 못한 오류 | 1 |
+| 예외 | 원인 | 종료 코드 | 비고 |
+|---|---|---|---|
+| `ArgumentError` | 인자 누락·형식 오류 (사용법도 출력) | 4 | 추가 |
+| `FilterError` | 알 수 없는 필터, 파라미터 범위 오류 | 3 | 추가 |
+| `BmpParseError` | 파일 열기 실패, 지원하지 않는 포맷 | 2 | 기존 |
+| 기타 | 예상하지 못한 오류 | 1 | 기존 |
 
 - 예외 정의: [Exceptions.h](ImageProcessor/Exceptions.h)
 - 분기 처리: [main.cpp#L45-L61](ImageProcessor/main.cpp#L45-L61)
