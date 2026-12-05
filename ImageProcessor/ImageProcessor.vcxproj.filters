@@ -1,0 +1,119 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="BmpParser.cpp">
+      <Filter>1.System\Parser</Filter>
+    </ClCompile>
+    <ClCompile Include="CommandLineParser.cpp">
+      <Filter>1.System\Parser</Filter>
+    </ClCompile>
+    <ClCompile Include="FilterFactory.cpp">
+      <Filter>1.System\FilterFactory</Filter>
+    </ClCompile>
+    <ClCompile Include="FilterPipeline.cpp">
+      <Filter>1.System\FilterPipeline</Filter>
+    </ClCompile>
+    <ClCompile Include="FilterBase.cpp">
+      <Filter>2.Object\Filter</Filter>
+    </ClCompile>
+    <ClCompile Include="FilterAdaptiveThreshold.cpp">
+      <Filter>2.Object\Filter\AdaptiveThreshold</Filter>
+    </ClCompile>
+    <ClCompile Include="FilterBrightnessContrast.cpp">
+      <Filter>2.Object\Filter\BrightnessContrast</Filter>
+    </ClCompile>
+    <ClCompile Include="FilterGrayscale.cpp">
+      <Filter>2.Object\Filter\Grayscale</Filter>
+    </ClCompile>
+    <ClCompile Include="FilterThreshold.cpp">
+      <Filter>2.Object\Filter\Threshold</Filter>
+    </ClCompile>
+    <ClCompile Include="ImageBuffer.cpp">
+      <Filter>2.Object\ImageBuffer</Filter>
+    </ClCompile>
+    <ClCompile Include="FilterConvolution.cpp">
+      <Filter>2.Object\Filter\Convolution</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Exceptions.h" />
+    <ClInclude Include="PixelUtils.h">
+      <Filter>0.Util</Filter>
+    </ClInclude>
+    <ClInclude Include="BmpParser.h">
+      <Filter>1.System\Parser</Filter>
+    </ClInclude>
+    <ClInclude Include="CommandLineParser.h">
+      <Filter>1.System\Parser</Filter>
+    </ClInclude>
+    <ClInclude Include="FilterFactory.h">
+      <Filter>1.System\FilterFactory</Filter>
+    </ClInclude>
+    <ClInclude Include="FilterPipeline.h">
+      <Filter>1.System\FilterPipeline</Filter>
+    </ClInclude>
+    <ClInclude Include="FilterBase.h">
+      <Filter>2.Object\Filter</Filter>
+    </ClInclude>
+    <ClInclude Include="FilterAdaptiveThreshold.h">
+      <Filter>2.Object\Filter\AdaptiveThreshold</Filter>
+    </ClInclude>
+    <ClInclude Include="FilterBrightnessContrast.h">
+      <Filter>2.Object\Filter\BrightnessContrast</Filter>
+    </ClInclude>
+    <ClInclude Include="FilterGrayscale.h">
+      <Filter>2.Object\Filter\Grayscale</Filter>
+    </ClInclude>
+    <ClInclude Include="FilterThreshold.h">
+      <Filter>2.Object\Filter\Threshold</Filter>
+    </ClInclude>
+    <ClInclude Include="ImageBuffer.h">
+      <Filter>2.Object\ImageBuffer</Filter>
+    </ClInclude>
+    <ClInclude Include="FilterConvolution.h">
+      <Filter>2.Object\Filter\Convolution</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="0.Util">
+      <UniqueIdentifier>{76d47be2-ae97-42fb-88e6-99e4502f3b81}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="1.System">
+      <UniqueIdentifier>{13f055e0-168d-4da1-b61a-2e9f213a98be}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="1.System\FilterFactory">
+      <UniqueIdentifier>{de02f77f-a681-449c-9a33-abcbcf27345f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="1.System\FilterPipeline">
+      <UniqueIdentifier>{2ebe6cd6-518b-4022-91d4-6eee111ef97a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="1.System\Parser">
+      <UniqueIdentifier>{b8a5e462-0673-4788-bb48-181b0dadaff2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="2.Object">
+      <UniqueIdentifier>{edbebe9b-f287-487b-af2d-943f8d317a66}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="2.Object\Filter">
+      <UniqueIdentifier>{58d3a51f-229c-4af6-901e-3c6ed3918a74}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="2.Object\Filter\AdaptiveThreshold">
+      <UniqueIdentifier>{4634c500-d986-40cf-a5d6-26871f8d027d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="2.Object\Filter\BrightnessContrast">
+      <UniqueIdentifier>{3d310eeb-2994-4421-9029-255d1642e646}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="2.Object\Filter\Convolution">
+      <UniqueIdentifier>{1113c408-fdab-4787-aa73-6b0d380e926d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="2.Object\Filter\Grayscale">
+      <UniqueIdentifier>{4cd104aa-c9f3-4db3-84d4-80394e0e297b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="2.Object\Filter\Threshold">
+      <UniqueIdentifier>{b962986d-37d8-4ecf-abe2-7c4c28b6267a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="2.Object\ImageBuffer">
+      <UniqueIdentifier>{58c2842a-9f02-4024-a6c8-06f8ff8b3db8}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>
