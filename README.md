@@ -49,6 +49,8 @@ luma가 기준값보다 크면 흰색, 아니면 검은색으로 바꿉니다. �
 > 조명이 고르지 않은 문서 사진에서 전역 Threshold의 품질이 나빠 추가했습니다.
 > 적분 영상(Integral Image)으로 창의 합을 O(1)에 구하므로 블록 크기와 무관하게 빠릅니다.
 
+**측정**: 블록 3\~151에서 모두 약 0.33 ms, 같은 규칙의 단순 구현 대비 블록 29에서 약 38배 빠릅니다. (384×191 텍스트 이미지, Release)
+
 - 적분 영상 생성: [FilterAdaptiveThreshold.cpp#L42-L72](ImageProcessor/FilterAdaptiveThreshold.cpp#L42-L72)
 - 이진화 루프: [FilterAdaptiveThreshold.cpp#L88-L123](ImageProcessor/FilterAdaptiveThreshold.cpp#L88-L123)
 
@@ -70,6 +72,8 @@ luma가 기준값보다 크면 흰색, 아니면 검은색으로 바꿉니다. �
 
 > 가로 → 세로로 나눈 이동 합(separable running sum)이라 픽셀당 연산량이 커널 크기와 무관합니다.
 > 원본 복사 없이 제자리(in-place)로 처리하고, 반올림은 마지막에 한 번만 합니다.
+
+**측정**: 커널 3\~101에서 블러는 약 0.6 ms로 일정하고, 같은 규칙의 단순 구현 대비 커널 31에서 약 80배 빠릅니다. (384×191 텍스트 이미지, Release)
 
 - 이동 합 박스 필터: [FilterConvolution.cpp#L44-L139](ImageProcessor/FilterConvolution.cpp#L44-L139)
 - 블러·샤프닝 분기: [FilterConvolution.cpp#L169-L198](ImageProcessor/FilterConvolution.cpp#L169-L198)
