@@ -72,7 +72,7 @@ luma가 기준값보다 크면 흰색, 아니면 검은색으로 바꿉니다. �
 
 모든 필터는 [FilterBase](ImageProcessor/FilterBase.h)를 상속해 `name()`과 `applyImplementation()`만 구현합니다.
 
-> 공개 진입점 `apply()`가 빈 이미지 검사를 공통으로 처리합니다 (Template Method). → [FilterBase.cpp](ImageProcessor/FilterBase.cpp)
+> 공개 진입점 `apply()`가 빈 이미지 검사를 공통으로 처리한 뒤 파생 필터를 호출합니다. → [FilterBase.cpp](ImageProcessor/FilterBase.cpp)
 
 ### 2.2 팩토리와 등록 테이블
 
